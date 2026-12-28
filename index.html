@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pakka</title>
+<meta name="claude:search" content="Pakka is a concept goal-savings app. You set a goal such as a bike, log monthly payments, try what-if shocks, check investment tips and set calm-day rules, in English or Hindi.">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#1F1B4D">
+<style>
+:root{--bg:#FFF6E9;--card:#fff;--ink:#1F1B4D;--mut:#6d6a85;--go:#00875f;--line:#e8e2d6}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:430px;margin:auto;padding:14px 14px 90px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{font-size:22px}h2{font-size:16px;margin:16px 0 6px}.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.big{font-size:30px;font-weight:700}.m{color:var(--mut);font-size:13px}.r{display:flex;justify-content:space-between;gap:8px;padding:6px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px}
+.go{background:var(--go);color:#fff;border:0;width:100%;padding:13px;margin-top:10px;font-weight:600}
+input,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin:4px 0 8px;background:#fff;color:var(--ink)}
+.bar{height:9px;background:var(--line);border-radius:9px;margin:8px 0}.bar i{display:block;height:100%;background:var(--go);border-radius:9px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.on{background:var(--ink);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{border:0;flex:1;max-width:86px;font-size:12px;padding:6px 2px}
+</style></head><body><main id="v"></main><nav id="n"></nav>
+<script>
+const D={name:'Bike',price:120000,saved:40000,n:24,paid:0,sip:null,target:null,rule:0,log:[]};
+let S={...D},tab=0,lang=0,sc=null,tip='';
+try{S={...D,...JSON.parse(localStorage.pakka||'{}')}}catch(e){}
+const save=()=>{try{localStorage.pakka=JSON.stringify(S)}catch(e){}};
+const t=(e,h)=>lang?h:e, R=x=>'₹'+Math.round(x).toLocaleString('en-IN');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+/* case rule: interest credited yearly; glide 90:10, 70:30, 30:70 */
+function sim(n,saved,pay,end=n,cut=99){let b=saved,i=0;for(let m=0;m<end;m++){const left=n-m,w=left>12?.9:left>6?.7:.3,d=m>=cut?6.5:7;i+=b*(w*d+(1-w)*3)/1200;b+=pay(m);if(m%12==11){b+=i;i=0}}return b+i}
+function solve(T,from,base,skip=[],cut=99){const f=c=>sim(S.n,S.saved,m=>m<from?base:skip.includes(m)?0:c,S.n,cut);return Math.ceil((T-f(0))/(f(1)-f(0))/10-1e-6)*10}
+const target=()=>S.target||S.price*Math.pow(1.05,S.n/12);
+const sip=()=>S.sip??Math.max(0,solve(target(),0,0));
+const bal=()=>sim(S.n,S.saved,sip,S.paid);
+const RULES=[['Add money first. Never take more risk.','पहले पैसा जोड़ें। ज़्यादा जोखिम कभी नहीं।'],['Move the date. Keep my monthly amount.','तारीख़ आगे बढ़ाएँ। मासिक रकम वही रहे।'],['Pick a cheaper model.','सस्ता मॉडल चुनें।']];
+function scen(k){const T=target(),c=sip(),B=solve(T,0,0);
+ return [
+ [t('Market falls 15%','बाज़ार 15% गिरा'),t('Your default plan holds no equity, so no change is needed.','आपके प्लान में इक्विटी नहीं है, बदलाव ज़रूरी नहीं।')],
+ [t('Price up 10%','कीमत 10% बढ़ी'),'',T*1.1/1.05,solve(T*1.1/1.05,12,B),13],
+ [t('No job 2 months','2 महीने नौकरी नहीं'),'',T,solve(T,12,B,[12,13]),15],
+ [t('Rate cut','ब्याज दर घटी'),'',T,solve(T,6,B,[],6),7],
+ [t('20% raise','20% वेतन वृद्धि'),t('No change needed. An optional step-up builds a buffer.','बदलाव ज़रूरी नहीं।')]][k]}
+const views=[
+()=>{const p=Math.min(100,bal()/target()*100);return `<div class=c><div class=m>${esc(S.name)} · ${t('saved','जमा')}</div><div class=big>${R(bal())}</div><div class=bar><i style="width:${p}%"></i></div><div class="r m"><span>${p.toFixed(0)}% / ${R(target())}</span><span>${S.n-S.paid} ${t('months left','महीने बाकी')}</span></div></div>
+ <h2>${t('Your bike, part by part','आपका लक्ष्य, हिस्सा-दर-हिस्सा')}</h2><div class=c>${[['Back wheel','पिछला पहिया'],['Frame','फ़्रेम'],['Engine','इंजन'],['Front wheel','अगला पहिया']].map((x,i)=>`<div class=r><span>${t(...x)}</span><b>${p>=(i+1)*25?'✅':Math.max(0,Math.round((p-i*25)*4))+'%'}</b></div>`).join('')}</div>
+ ${S.paid<S.n?`<button class=go data-a=pay>${t('Pay this month','इस महीने जमा करें')} ${R(sip())} (demo)</button>`:`<div class=c>🎉 ${t('Plan complete','प्लान पूरा')}</div>`}`},
+()=>`<h2>${t('What if…?','अगर ऐसा हो…?')}</h2><div class=chips>${[0,1,2,3,4].map(k=>`<button data-a=sc data-k=${k} class="${sc===k?'on':''}">${scen(k)[0]}</button>`).join('')}</div>${sc===null?'':(()=>{const x=scen(sc);return `<div class=c><b>${x[0]}</b>${x[2]?`<div class=r><span>${t('Target','लक्ष्य')}</span><b>${R(x[2])}</b></div><div class=r><span>${t('Monthly from month','मासिक, महीना')} ${x[4]}</span><b>${R(x[3])}</b></div><div class=m>${t('Your rule','आपका नियम')}: ${t(...RULES[S.rule])}</div><button class=go data-a=ok>${t('Approve','मंज़ूर करें')}</button>`:`<p>${x[1]}</p>`}</div>`})()}<p class="m c">${t('Nothing changes until you approve.','आपकी मंज़ूरी के बिना कुछ नहीं बदलता।')}</p>`,
+()=>`<h2>${t('Dost Check: paste a tip','दोस्त चेक: टिप पेस्ट करें')}</h2><textarea id=tp rows=4 placeholder="Bro, put it all in this crypto, double in 3 months!">${esc(tip)}</textarea><button class=go data-a=chk>${t('Check this tip','टिप जाँचें')}</button>${tip?(()=>{const bad=/crypto|coin|option|f&o|double|guarantee|stock|share|दोगुना/i.test(tip);return `<div class=c><b>${bad?'⚠️ '+t('High-risk signs','जोखिम के संकेत'):'🔎 '+t('No warning words found. That does not make it safe.','चेतावनी शब्द नहीं मिले। इसका मतलब सुरक्षित नहीं।')}</b><p>${t('If your saved money fell 30%, you would lose','अगर जमा पैसा 30% गिरे, तो नुकसान')} <b>${R(bal()*.3)}</b>.</p><div class=m>${t('Demo keyword check, not live AI or advice.','डेमो जाँच, असली AI या सलाह नहीं।')}</div></div>`})():''}`,
+()=>`<h2>${t('My goal','मेरा लक्ष्य')}</h2><input id=gn value="${esc(S.name)}" aria-label="Goal name"><div class=m>${t('Price today (₹)','आज की कीमत (₹)')}</div><input id=gp type=number value=${S.price}><div class=m>${t('Already saved (₹)','पहले से जमा (₹)')}</div><input id=gs type=number value=${S.saved}><div class=m>${t('Months (18–36)','महीने (18–36)')}</div><input id=gm type=number value=${S.n}><button class=go data-a=goal>${t('Lock my goal','लक्ष्य पक्का करें')}</button>
+ <h2>${t('Calm-Day Pact: on a bad day…','शांत दिन का वादा: बुरे दिन पर…')}</h2>${RULES.map((r,i)=>`<button style="width:100%;margin-top:6px" data-a=rule data-k=${i} class="${S.rule==i?'on':''}">${t(...r)}</button>`).join('')}
+ <h2>${t('History','इतिहास')}</h2><div class=c>${S.log.length?S.log.map(esc).join('<br>'):t('Nothing yet','अभी कुछ नहीं')}</div><button data-a=reset style="margin-top:10px">${t('Reset demo','डेमो रीसेट')}</button>`];
+function draw(){v.innerHTML=`<header><h1>Pakka 🔒</h1><button data-a=lang>${lang?'English':'हिंदी'}</button></header>`+views[tab]()+`<p class=m style="margin-top:14px">Concept prototype. Illustrative figures, not investment advice. No real money moves.</p>`;
+ n.innerHTML=[['🏠','Home','होम'],['⚡','What if','अगर'],['🔍','Dost','दोस्त'],['🎯','Goal','लक्ष्य']].map((x,i)=>`<button data-a=tab data-k=${i} class="${tab==i?'on':''}">${x[0]}<br>${t(x[1],x[2])}</button>`).join('')}
+const v=document.getElementById('v'),n=document.getElementById('n');
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=+b.dataset.k,$=i=>document.getElementById(i);
+ if(a=='tab'){tab=k;scrollTo(0,0)}if(a=='lang')lang^=1;if(a=='sc')sc=k;if(a=='chk')tip=$('tp').value;if(a=='rule')S.rule=k;
+ if(a=='pay'){S.sip=sip();S.log.unshift('Month '+(++S.paid)+': paid '+R(S.sip))}
+ if(a=='ok'){const x=scen(sc);S.log.unshift('Approved: '+x[0]+', '+R(x[3])+' from month '+x[4]);S.target=x[2];S.sip=x[3];sc=null;tab=0}
+ if(a=='goal'){S={...S,name:$('gn').value||'Goal',price:Math.max(1000,+$('gp').value||0),saved:Math.max(0,+$('gs').value||0),n:Math.min(36,Math.max(18,Math.round(+$('gm').value)||24)),paid:0,sip:null,target:null,log:[]};tab=0}
+ if(a=='reset'){S={...D,log:[]};sc=null;tip='';tab=0}save();draw()};
+draw();
+if('serviceWorker'in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
